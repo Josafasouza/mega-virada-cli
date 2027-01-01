@@ -384,7 +384,7 @@ from lotofacil import (
 '@
     $guiCode = $guiCode -replace "(from mega_virada import \()", "$lotofacilImports`r`n`$1"
     $guiCode = $guiCode -replace "self\._last_report: PortfolioCheckReport \| None = None", "self._last_report: PortfolioCheckReport | None = None`r`n        self._last_lotofacil_games: tuple[LotofacilGame, ...] | None = None`r`n        self._last_lotofacil_ref: LotofacilGame | None = None"
-    $guiCode = $guiCode -replace 'notebook\.add\(check_tab, text="  2\. Conferir Resultados  "\)', 'notebook.add(check_tab, text="  2. Conferir Resultados  ")' + "`r`n        lotofacil_tab = ttk.Frame(notebook, padding=12)`r`n        notebook.add(lotofacil_tab, text=`"  3. Lotofácil  `")"
+    $guiCode = $guiCode -replace 'notebook\.add\(check_tab, text="  2\. Conferir Resultados  "\)', ("notebook.add(check_tab, text=`"  2. Conferir Resultados  `")`r`n        lotofacil_tab = ttk.Frame(notebook, padding=12)`r`n        notebook.add(lotofacil_tab, text=`"  3. Lotofácil  `")")
     $guiCode = $guiCode -replace "self\._build_check_tab\(check_tab\)", "self._build_check_tab(check_tab)`r`n        self._build_lotofacil_tab(lotofacil_tab)"
 
     $lotofacilMethods = @'

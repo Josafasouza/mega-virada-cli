@@ -6,6 +6,18 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Sequence
 
+from lotofacil import (
+    CompositeLotofacilFilter,
+    FrameFilter,
+    GenerateLotofacilPortfolioUseCase,
+    LotofacilFilter,
+    LotofacilGame,
+    OddParityFilter,
+    RandomLotofacilGenerator,
+    RepeatedFromLastDrawFilter,
+    SumRangeFilter,
+    format_lotofacil_as_text,
+)
 from mega_virada import (
     GenerateMegaViradaPortfolioUseCase,
     GeneratedGroup,
@@ -317,6 +329,8 @@ class MegaViradaGuiApp:
 
         self._last_portfolio: list[GeneratedGroup] | None = None
         self._last_report: PortfolioCheckReport | None = None
+        self._last_lotofacil_games: tuple[LotofacilGame, ...] | None = None
+        self._last_lotofacil_ref: LotofacilGame | None = None
         self._generated_entries: list[PreviewEntry] = []
         self._item_to_index: dict[str, int] = {}
 
@@ -338,9 +352,12 @@ class MegaViradaGuiApp:
 
         notebook.add(generate_tab, text="  1. Gerar Jogos  ")
         notebook.add(check_tab, text="  2. Conferir Resultados  ")
+        lotofacil_tab = ttk.Frame(notebook, padding=12)
+        notebook.add(lotofacil_tab, text="  3. Lotofácil  ")
 
         self._build_generate_tab(generate_tab)
         self._build_check_tab(check_tab)
+        self._build_lotofacil_tab(lotofacil_tab)
 
     def _build_generate_tab(self, parent: ttk.Frame) -> None:
         controls = ttk.LabelFrame(parent, text="Parâmetros de Geração", padding=10)
@@ -802,6 +819,156 @@ class MegaViradaGuiApp:
             messagebox.showerror("Erro na Exportação", str(exc))
 
 
+    def _build_lotofacil_tab(self, parent: ttk.Frame) -> None:
+        controls = ttk.LabelFrame(parent, text="Filtros Estatísticos — Lotofácil (15 dezenas)", padding=10)
+        controls.pack(fill="x", pady=(0, 10))
+
+        ttk.Label(controls, text="Qtd. Jogos:").grid(row=0, column=0, sticky="w", padx=4, pady=4)
+        self._lf_qty_var = tk.StringVar(value="10")
+        ttk.Entry(controls, textvariable=self._lf_qty_var, width=8).grid(row=0, column=1, sticky="w", padx=4, pady=4)
+
+        ttk.Label(controls, text="Moldura (mín-máx):").grid(row=0, column=2, sticky="w", padx=4, pady=4)
+        self._lf_frame_var = tk.StringVar(value="9-11")
+        ttk.Entry(controls, textvariable=self._lf_frame_var, width=10).grid(row=0, column=3, sticky="w", padx=4, pady=4)
+
+        ttk.Label(controls, text="Ímpares (mín-máx):").grid(row=0, column=4, sticky="w", padx=4, pady=4)
+        self._lf_odds_var = tk.StringVar(value="7-9")
+        ttk.Entry(controls, textvariable=self._lf_odds_var, width=10).grid(row=0, column=5, sticky="w", padx=4, pady=4)
+
+        ttk.Label(controls, text="Soma (mín-máx):").grid(row=1, column=0, sticky="w", padx=4, pady=4)
+        self._lf_sum_var = tk.StringVar(value="180-210")
+        ttk.Entry(controls, textvariable=self._lf_sum_var, width=12).grid(row=1, column=1, sticky="w", padx=4, pady=4)
+
+        ttk.Label(controls, text="Repetidas (mín-máx):").grid(row=1, column=2, sticky="w", padx=4, pady=4)
+        self._lf_rep_var = tk.StringVar(value="8-10")
+        ttk.Entry(controls, textvariable=self._lf_rep_var, width=10).grid(row=1, column=3, sticky="w", padx=4, pady=4)
+
+        ttk.Label(controls, text="Seed (opcional):").grid(row=1, column=4, sticky="w", padx=4, pady=4)
+        self._lf_seed_var = tk.StringVar(value="")
+        ttk.Entry(controls, textvariable=self._lf_seed_var, width=10).grid(row=1, column=5, sticky="w", padx=4, pady=4)
+
+        ttk.Label(controls, text="Último Concurso (15 dez., opcional):").grid(row=2, column=0, columnspan=2, sticky="w", padx=4, pady=4)
+        self._lf_last_draw_var = tk.StringVar(value="")
+        ttk.Entry(controls, textvariable=self._lf_last_draw_var, width=48).grid(row=2, column=2, columnspan=4, sticky="ew", padx=4, pady=4)
+
+        lf_actions = ttk.Frame(controls)
+        lf_actions.grid(row=3, column=0, columnspan=6, sticky="e", padx=4, pady=(6, 0))
+        ttk.Button(lf_actions, text="Gerar Lotofácil", command=self._on_generate_lotofacil_clicked).pack(side="left", padx=(0, 4))
+        self._lf_export_txt_btn = ttk.Button(lf_actions, text="Exportar TXT", command=self._on_export_lotofacil_txt_clicked, state="disabled")
+        self._lf_export_txt_btn.pack(side="left", padx=(0, 4))
+        self._lf_copy_btn = ttk.Button(lf_actions, text="Copiar", command=self._on_copy_lotofacil_clicked, state="disabled")
+        self._lf_copy_btn.pack(side="left")
+
+        controls.columnconfigure(5, weight=1)
+
+        columns = ("jogo", "dezenas", "moldura", "impares", "soma", "repetidas")
+        self._lf_tree = ttk.Treeview(parent, columns=columns, show="headings", height=15)
+        headings = {
+            "jogo": ("Jogo", 70),
+            "dezenas": ("15 Dezenas", 460),
+            "moldura": ("Moldura", 75),
+            "impares": ("Ímpares", 75),
+            "soma": ("Soma", 70),
+            "repetidas": ("Repetidas", 80),
+        }
+        for col, (label, width) in headings.items():
+            self._lf_tree.heading(col, text=label)
+            self._lf_tree.column(col, width=width, anchor="center")
+
+        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=self._lf_tree.yview)
+        self._lf_tree.configure(yscrollcommand=scrollbar.set)
+        self._lf_tree.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+    def _parse_range(self, raw: str, label: str) -> tuple[int, int]:
+        parts = [p.strip() for p in raw.split("-") if p.strip()]
+        if len(parts) != 2:
+            raise ValueError(f"Use o formato mín-máx em '{label}' (ex: 9-11).")
+        return int(parts[0]), int(parts[1])
+
+    def _on_generate_lotofacil_clicked(self) -> None:
+        try:
+            qty = int(self._lf_qty_var.get().strip())
+            min_f, max_f = self._parse_range(self._lf_frame_var.get(), "Moldura")
+            min_o, max_o = self._parse_range(self._lf_odds_var.get(), "Ímpares")
+            min_s, max_s = self._parse_range(self._lf_sum_var.get(), "Soma")
+            seed_txt = self._lf_seed_var.get().strip()
+            seed = int(seed_txt) if seed_txt else None
+
+            filters: list[LotofacilFilter] = [
+                FrameFilter(min_frame=min_f, max_frame=max_f),
+                OddParityFilter(min_odds=min_o, max_odds=max_o),
+                SumRangeFilter(min_sum=min_s, max_sum=max_s),
+            ]
+
+            last_draw_obj: LotofacilGame | None = None
+            raw_last = self._lf_last_draw_var.get().strip()
+            if raw_last:
+                last_nums = parse_number_list(raw_last, expected_count=15)
+                last_draw_obj = LotofacilGame(last_nums)
+                min_r, max_r = self._parse_range(self._lf_rep_var.get(), "Repetidas")
+                filters.append(
+                    RepeatedFromLastDrawFilter(
+                        last_draw=last_draw_obj, min_repeated=min_r, max_repeated=max_r
+                    )
+                )
+
+            use_case = GenerateLotofacilPortfolioUseCase(
+                generator=RandomLotofacilGenerator(seed=seed)
+            )
+            games = use_case.execute(
+                quantity=qty, game_filter=CompositeLotofacilFilter(filters)
+            )
+
+            self._last_lotofacil_games = games
+            self._last_lotofacil_ref = last_draw_obj
+            self._lf_export_txt_btn.configure(state="normal")
+            self._lf_copy_btn.configure(state="normal")
+
+            for item in self._lf_tree.get_children():
+                self._lf_tree.delete(item)
+
+            for idx, g in enumerate(games, start=1):
+                dezenas = " - ".join(f"{n:02d}" for n in g.numbers)
+                rep = g.repeated_from(last_draw_obj) if last_draw_obj else "-"
+                self._lf_tree.insert(
+                    "", "end",
+                    values=(f"Jogo {idx:02d}", dezenas, g.frame_count, g.odd_count, g.total_sum, rep),
+                )
+        except Exception as exc:
+            messagebox.showerror("Erro na Lotofácil", str(exc))
+
+    def _on_export_lotofacil_txt_clicked(self) -> None:
+        if not self._last_lotofacil_games:
+            return
+        selected = filedialog.asksaveasfilename(
+            title="Exportar Jogos Lotofácil em TXT",
+            defaultextension=".txt",
+            initialfile="jogos_lotofacil.txt",
+            filetypes=[("Texto (*.txt)", "*.txt")],
+        )
+        if not selected:
+            return
+        try:
+            content = format_lotofacil_as_text(
+                self._last_lotofacil_games, last_draw=self._last_lotofacil_ref
+            )
+            Path(selected).write_text(content, encoding="utf-8")
+            messagebox.showinfo("Exportação Concluída", f"Arquivo TXT salvo em:\n{selected}")
+        except Exception as exc:
+            messagebox.showerror("Erro na Exportação", str(exc))
+
+    def _on_copy_lotofacil_clicked(self) -> None:
+        if not self._last_lotofacil_games:
+            return
+        text = format_lotofacil_as_text(
+            self._last_lotofacil_games, last_draw=self._last_lotofacil_ref
+        )
+        self._root.clipboard_clear()
+        self._root.clipboard_append(text)
+        self._root.update()
+        self._gen_status_var.set("Jogos da Lotofácil copiados para a área de transferência!")
+
 def main() -> None:
     app = MegaViradaGuiApp()
     app.run()
@@ -809,3 +976,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

@@ -33,18 +33,28 @@ jobs:
 
       - name: Gerar executável Windows (.exe) com PyInstaller
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name MegaDaVirada gui.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --icon=assets/mega_virada.ico --name MegaDaVirada gui.py
 
-      - name: Publicar MegaDaVirada.exe como artefato
+      - name: Gerar SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Path "dist\MegaDaVirada.exe" -Algorithm SHA256).Hash
+          "$hash  MegaDaVirada.exe" | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding ASCII
+
+      - name: Publicar artefato no Actions
         uses: actions/upload-artifact@v4
         with:
           name: MegaDaVirada-Windows-EXE
-          path: dist/MegaDaVirada.exe
+          path: |
+            dist/MegaDaVirada.exe
+            dist/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Publicar GitHub Release (Tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/MegaDaVirada.exe
+          files: |
+            dist/MegaDaVirada.exe
+            dist/SHA256SUMS.txt
           generate_release_notes: true
