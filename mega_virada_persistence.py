@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import json
 from dataclasses import dataclass
@@ -224,3 +225,4 @@ def build_default_configs() -> list[GameGroupConfig]:
             portfolio_rule=MaxOverlapPortfolioRule(max_overlap=0),
         ),
     ]
+

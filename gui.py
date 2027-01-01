@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import re
 import tkinter as tk
@@ -358,6 +359,12 @@ class MegaViradaGuiApp:
         self._build_generate_tab(generate_tab)
         self._build_check_tab(check_tab)
         self._build_lotofacil_tab(lotofacil_tab)
+        ttk.Label(
+            self._root,
+            text="© 2026 Josafá de Pinho Souza — Todos os direitos reservados",
+            anchor="e",
+            font=("Segoe UI", 8),
+        ).pack(fill="x", padx=14, pady=(0, 6))
 
     def _build_generate_tab(self, parent: ttk.Frame) -> None:
         controls = ttk.LabelFrame(parent, text="Parâmetros de Geração", padding=10)
@@ -976,4 +983,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
 

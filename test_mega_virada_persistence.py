@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -150,3 +151,4 @@ class TestCsvCheckReportExporter:
         assert "Quadra (4 acertos)" in content
         assert "04 - 15 - 28 - 37" in content
         assert "Consolidado;0;0;1;1" in content
+

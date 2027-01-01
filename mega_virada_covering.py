@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import random
 from dataclasses import dataclass
@@ -239,3 +240,4 @@ class GenerateCoveringGroupUseCase:
             or f"Grupo 4: Covering Design C({v}, 6, {guarantee_hits}) - {len(games)} jogos"
         )
         return GeneratedGroup(name=resolved_name, games=games)
+

@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import pytest
 
@@ -52,3 +53,4 @@ class TestLotofacilDomain:
         txt = format_lotofacil_as_text(games, last_draw=last_draw)
         assert "LOTOFÁCIL - PORTFÓLIO DE JOGOS FILTRADOS" in txt
         assert "Total: 5 jogos" in txt
+

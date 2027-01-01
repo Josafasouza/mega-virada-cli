@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import pytest
 
@@ -47,3 +48,4 @@ class TestCoveringDesignC1064:
 
         assert len(group.games) == 20
         assert verify_guarantee(spec, group.games) is True
+

@@ -26,3 +26,8 @@ Suíte em Python para geração diversificada de jogos da **Mega da Virada** (co
     # Nova Release Automática
     git tag v1.1.0
     git push origin v1.1.0
+
+## Licença e Copyright
+
+Copyright © 2026 **Josafá de Pinho Souza**. Todos os direitos reservados.  
+Distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.

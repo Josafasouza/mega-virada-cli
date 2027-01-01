@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿# Copyright (c) 2026 Josafá de Pinho Souza. All rights reserved.
+from __future__ import annotations
 
 import random
 from dataclasses import dataclass
@@ -204,3 +205,4 @@ def format_lotofacil_as_text(
     lines.append("=" * 72)
     lines.append(f"Total: {len(games)} jogos")
     return "\n".join(lines) + "\n"
+
